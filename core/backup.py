@@ -16,7 +16,7 @@ from django.conf import settings
 from django.db import connection
 from django.utils import timezone
 
-NAME_PATTERN = re.compile(r"^app-\d{8}-\d{6}(-\d+)?\.db$")
+NAME_PATTERN = re.compile(r"^app-(\d{8}-\d{6})(?:-(\d+))?\.db$")
 
 
 class BackupError(Exception):
@@ -86,8 +86,14 @@ def list_backups() -> list[BackupFile]:
     if not directory.exists():
         return []
     files = [p for p in directory.iterdir() if p.is_file() and NAME_PATTERN.match(p.name)]
-    # 文件名里是时间，按文件名排序就是按时间排序
-    return [BackupFile(p) for p in sorted(files, key=lambda p: p.name, reverse=True)]
+    return [BackupFile(p) for p in sorted(files, key=_sort_key, reverse=True)]
+
+
+def _sort_key(path: Path):
+    """按文件名里的时间排序；同一秒内的多份按序号（没有序号的是第 1 份）。
+    不能直接按文件名排序："app-…-120000.db" 会排在 "app-…-120000-2.db" 后面（"." > "-"）。"""
+    stamp, n = NAME_PATTERN.match(path.name).groups()
+    return stamp, int(n or 1)
 
 
 def prune(keep: int) -> list[Path]:
