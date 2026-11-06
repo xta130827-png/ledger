@@ -1,0 +1,10 @@
+# Windows 部署包的依赖，版本全部锁定（和 10 月 29 日测试版一致）。
+# 升级依赖时：先改 requirements.txt，开发环境测试通过后，再同步改这里。
+asgiref==3.13.0
+django==5.2.18
+et_xmlfile==2.0.0
+openpyxl==3.1.5
+sqlparse==0.6.0
+tzdata==2026.6
+waitress==3.0.2
+whitenoise==6.12.0

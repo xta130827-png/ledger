@@ -5,3 +5,4 @@ data/
 staticfiles/
 dist/
 .DS_Store
+.cache/
