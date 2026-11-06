@@ -6,9 +6,8 @@
 ## 恢复说明（2026-11-06）
 
 原来的 Windows 开发机坏了，源码也没有推到远程仓库。现在的源码是从 10 月 29 日打的测试版（`../测试版/app/`）恢复的。
-以下内容**丢失了，需要重写**：
-- 测试代码（测试版没有带）
-- 打包脚本：生成 `测试版/` 目录的那个脚本（下载 Windows 嵌入式 Python 3.14、装依赖、执行 `collectstatic`、复制 `deploy/` 里的文件）
+测试代码和打包脚本没有随测试版发布，已经重写（`*/tests/`、`scripts/build_windows.py`）。
+重写的打包脚本打出的包和测试版逐文件比对过：Python 和依赖相同，源码只差恢复后修的备份排序 bug。
 
 `../测试版/` 不要修改，留作参照。
 
@@ -29,7 +28,11 @@ uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python manage.py serve        # 部署方式启动：先备份，再用 waitress 监听 0.0.0.0:8000
 .venv/bin/python manage.py backup       # 手动备份
 .venv/bin/python manage.py check && .venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python manage.py test         # 测试；测试数据工厂在 core/testing.py
+.venv/bin/python scripts/build_windows.py   # 打 Windows 部署包 → dist/账务系统-日期-提交号.zip（只打包已提交的代码）
 ```
+
+测试注意：用到 SQLite backup API 的测试要用 `TransactionTestCase`，因为 `TestCase` 的外层事务会让备份一直等锁。
 
 环境变量：
 - `LEDGER_DEBUG=0`：关闭调试模式（部署时用），默认开启
@@ -98,6 +101,7 @@ URL：`/entry/{purchase,sale,writeoff}/` 录入，`/reports/{inventory,purchases
   app/      ← 本仓库的源码 + collectstatic 生成的 staticfiles/
   data/     ← 第一次运行时生成（LEDGER_DATA_DIR 指向这里）
 ```
+- 部署包由 `scripts/build_windows.py` 生成，依赖版本锁定在 `deploy/requirements-win.txt`（升级依赖时要和 `requirements.txt` 一起改）
 - `启动.bat` 依次执行 `manage.py setup` 和 `manage.py serve`。`serve` 会先备份一次，最多保留 30 份
 - **`deploy/` 里的 `.bat` 和 `.txt` 必须保持 GBK 编码 + CRLF 换行**，否则 Windows 的 cmd 显示中文会乱码。`.gitattributes` 已经设置了不让 git 转换。修改时要用 `iconv -f GBK -t UTF-8` 读，改完再用 `iconv -f UTF-8 -t GBK` 转回去，并保持 CRLF
 
