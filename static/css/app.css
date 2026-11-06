@@ -1,0 +1,6 @@
+/* 项目自定义样式 */
+
+/* 负数（如负库存）标红 */
+.negative {
+  color: var(--bs-danger);
+}

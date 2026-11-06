@@ -1,0 +1,58 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">首页</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <p>将修改以下 <strong>{{ records|length }}</strong> 条进货记录，金额合计 <strong>{{ total|default:"0.00" }}</strong> 元。</p>
+
+  <table>
+    <thead>
+      <tr><th>日期</th><th>档口</th><th>供应商</th><th>产品</th><th>数量</th><th>金额</th><th>付款方式</th><th>付款日期</th><th>开票类型</th></tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+        <tr>
+          <td>{{ r.date|date:"Y-m-d" }}</td>
+          <td>{{ r.stall }}</td>
+          <td>{{ r.product.supplier }}</td>
+          <td>{{ r.product }}</td>
+          <td>{{ r.qty }}</td>
+          <td>{{ r.amount }}</td>
+          <td>{{ r.get_pay_method_display }}</td>
+          <td>{{ r.pay_date|date:"Y-m-d"|default:"" }}</td>
+          <td>{{ r.get_invoice_type_display }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <fieldset class="module aligned" style="margin-top: 20px">
+    {% for field in form %}
+      <div class="form-row{% if field.errors %} errors{% endif %}">
+        {{ field.errors }}
+        <div>
+          {{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </fieldset>
+
+  {% for r in records %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ r.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <div class="submit-row">
+    <input type="submit" name="apply" value="确认修改" class="default">
+    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">取消</a>
+  </div>
+</form>
+{% endblock %}

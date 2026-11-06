@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">{{ title }}</h1>
+
+  <form method="post" class="card card-body mb-4" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endfor %}
+
+    {% for row in form.rows %}
+      <div class="row g-3 mb-3">
+        {% for field in row %}
+          {% include "records/field.html" %}
+          {% if field.name == "unit_price" %}
+            <div class="col-md-2">
+              <label class="form-label">金额</label>
+              <div id="amount-preview" class="form-control-plaintext fw-bold"
+                   hx-get="{% url 'htmx:amount_preview' %}" hx-trigger="load"
+                   hx-include="#id_qty, #id_unit_price">—</div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+
+    <div>
+      <button type="submit" class="btn btn-primary px-4">保存</button>
+      <span class="text-muted small ms-2">金额 = 数量 × 单价，自动计算</span>
+    </div>
+  </form>
+
+  <h2 class="h5">今天录入的{{ title|slice:":2" }}记录（{{ records|length }} 条）</h2>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>日期</th>
+            {% if kind == "writeoff" %}<th>类型</th>{% else %}<th>档口</th>{% endif %}
+            <th>供应商</th>
+            <th>产品</th>
+            <th class="text-end">数量</th>
+            <th class="text-end">单价</th>
+            <th class="text-end">金额</th>
+            {% if kind == "purchase" %}<th>付款方式</th><th>付款日期</th><th>开票</th>{% endif %}
+            <th>备注</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td>{{ r.date|date:"Y-m-d" }}</td>
+              {% if kind == "writeoff" %}
+                <td>{{ r.get_type_display }}</td>
+              {% else %}
+                <td>{{ r.stall }}</td>
+              {% endif %}
+              <td>{{ r.product.supplier }}</td>
+              <td>{{ r.product }}</td>
+              <td class="text-end{% if r.qty < 0 %} negative{% endif %}">{{ r.qty }}</td>
+              <td class="text-end">{{ r.unit_price }}</td>
+              <td class="text-end{% if r.amount < 0 %} negative{% endif %}">{{ r.amount }}</td>
+              {% if kind == "purchase" %}
+                <td>{{ r.get_pay_method_display }}</td>
+                <td>{{ r.pay_date|date:"Y-m-d"|default:"" }}</td>
+                <td>{{ r.get_invoice_type_display }}</td>
+              {% endif %}
+              <td>{{ r.note }}</td>
+              <td>
+                {% with "admin:records_"|add:kind|add:"_change" as change_url %}
+                  <a href="{% url change_url r.pk %}">修改 / 删除</a>
+                {% endwith %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted">还没有。</p>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/entry.js' %}"></script>
+{% endblock %}

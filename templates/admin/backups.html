@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">首页</a> &rsaquo; 系统 &rsaquo; 备份
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>
+    服务每次启动时、以及每天定时会自动备份一次，只保留最近 {{ keep }} 份。<br>
+    备份目录：<code>{{ backup_dir }}</code>
+  </p>
+
+  <form method="post" style="margin: 16px 0">
+    {% csrf_token %}
+    <input type="submit" value="立即备份" class="default">
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>文件名</th><th>备份时间</th><th>大小</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in backups %}
+        <tr>
+          <td>{{ b.name }}</td>
+          <td>{{ b.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ b.size|filesizeformat }}</td>
+          <td><a href="{% url 'admin:backup_download' b.name %}">下载</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">还没有备份。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 style="margin-top: 24px">如何恢复</h2>
+  <ol>
+    <li>关闭服务（关掉"启动"窗口）。</li>
+    <li>把 <code>data\app.db</code> 改名保存（例如 <code>app-坏的.db</code>），同时删除 <code>app.db-wal</code> 和 <code>app.db-shm</code>（如果有）。</li>
+    <li>把要恢复的备份文件复制到 <code>data\</code> 下，改名为 <code>app.db</code>。</li>
+    <li>重新启动服务。</li>
+  </ol>
+</div>
+{% endblock %}

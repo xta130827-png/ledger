@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load report_tags %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">{{ title }}</h1>
+
+  <form method="get" class="card card-body mb-3">
+    {{ form.view }}
+    <div class="row g-3 align-items-end">
+      {% for field in form.visible_fields %}
+        {% if field.widget_type == "checkbox" %}
+          <div class="col-md-2">
+            <div class="form-check mb-2">
+              {{ field }}
+              <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </div>
+          </div>
+        {% else %}
+          <div class="col-md-2">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">查询</button>
+        <a href="{{ request.path }}" class="btn btn-outline-secondary">重置</a>
+      </div>
+    </div>
+  </form>
+
+  {% if form.VIEWS %}
+    <ul class="nav nav-tabs mb-3">
+      {% for value, label in form.VIEWS %}
+        <li class="nav-item">
+          <a class="nav-link{% if value == form.current_view %} active{% endif %}"
+             href="{% querystring view=value %}">{{ label }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if table %}
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        {% for note in table.notes %}<div class="text-muted small">{{ note }}</div>{% endfor %}
+      </div>
+      <a class="btn btn-success btn-sm text-nowrap" href="{% url export_url %}{% querystring %}">导出 Excel</a>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle report-table">
+        <thead class="table-light">
+          <tr>
+            {% for column in table.columns %}
+              <th class="{% if column.numeric %}text-end{% endif %} text-nowrap">{{ column.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table.rows %}
+            <tr{% if row.is_writeoff %} class="table-warning"{% endif %}>
+              {% for column in table.columns %}{% cell row column %}{% endfor %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="{{ table.columns|length }}" class="text-muted text-center py-4">没有符合条件的记录。</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if table.totals and table.rows %}
+          <tfoot class="fw-bold border-top border-2">
+            <tr>{% for column in table.columns %}{% cell table.totals column %}{% endfor %}</tr>
+          </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-warning">筛选条件有误，请修改后再查询。</div>
+  {% endif %}
+{% endblock %}

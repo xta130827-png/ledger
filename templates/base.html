@@ -1,0 +1,51 @@
+{% load static %}<!doctype html>
+<html lang="zh-hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - 送餐公司账务系统</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <nav class="navbar navbar-expand navbar-dark bg-primary mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="{% url 'home' %}">送餐公司账务系统</a>
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">录入</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'records:purchase_entry' %}">进货录入</a></li>
+            <li><a class="dropdown-item" href="{% url 'records:sale_entry' %}">销售录入</a></li>
+            <li><a class="dropdown-item" href="{% url 'records:writeoff_entry' %}">冲销录入</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">统计</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'reports:inventory' %}">库存</a></li>
+            <li><a class="dropdown-item" href="{% url 'reports:purchases' %}">进货统计</a></li>
+            <li><a class="dropdown-item" href="{% url 'reports:payables' %}">应付汇总</a></li>
+            <li><a class="dropdown-item" href="{% url 'reports:sales' %}">销售统计</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">管理</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container-fluid">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
