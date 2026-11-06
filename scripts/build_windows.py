@@ -11,7 +11,7 @@
 步骤：
     1. 下载 Windows 嵌入式 Python（缓存在 .cache/），校验 SHA256
     2. 改写 python314._pth：加入 Lib\\site-packages 和 ..\\app，启用 import site
-    3. 用 uv 按 deploy/requirements-win.txt 安装 Windows 版依赖到 python/Lib/site-packages
+    3. 用 uv 按 requirements.txt（全部锁定版本）安装 Windows 版依赖到 python/Lib/site-packages
     4. git archive HEAD 导出源码到 app/（不含测试、文档、deploy/、scripts/）
     5. collectstatic 生成 app/staticfiles/
     6. 复制 deploy/ 里的 .bat 和使用说明（GBK + CRLF，原样复制）
@@ -100,7 +100,18 @@ def download_python() -> Path:
     return path
 
 
+def check_environment():
+    """开发用的 Python 必须和部署包里的是同一个版本，否则 collectstatic 等步骤的结果可能不同。"""
+    import platform
+    if platform.python_version() != PYTHON_VERSION:
+        sys.exit(f"错误：当前 Python 是 {platform.python_version()}，部署包用的是 {PYTHON_VERSION}。"
+                 f"请用 .venv/bin/python 运行；要升级 Python 时，.python-version 和本文件的 PYTHON_VERSION 一起改。")
+    if (ROOT / ".python-version").read_text().strip() != PYTHON_VERSION:
+        sys.exit("错误：.python-version 和 PYTHON_VERSION 不一致。")
+
+
 def build(allow_dirty: bool) -> Path:
+    check_environment()
     if git("status", "--porcelain") and not allow_dirty:
         sys.exit("错误：有未提交的修改。请先提交，或者加 --dirty（只会打包已提交的内容）。")
     commit = git("rev-parse", "--short", "HEAD")
@@ -120,8 +131,8 @@ def build(allow_dirty: bool) -> Path:
     run("uv", "pip", "install", "--quiet",
         "--target", python_dir / "Lib" / "site-packages",
         "--python-platform", "x86_64-pc-windows-msvc", "--python-version", "3.14",
-        "--only-binary", ":all:", "--no-deps",  # 版本已全部锁定在 requirements-win.txt
-        "-r", DEPLOY / "requirements-win.txt")
+        "--only-binary", ":all:", "--no-deps",  # requirements.txt 里已经锁定了全部依赖
+        "-r", ROOT / "requirements.txt")
     # 命令行工具（django-admin 等）用不到，而且 uv 在 Mac 上生成的不是 .exe；.lock 是 uv 的锁文件
     site_packages = python_dir / "Lib" / "site-packages"
     shutil.rmtree(site_packages / "bin", ignore_errors=True)
@@ -148,7 +159,7 @@ def build(allow_dirty: bool) -> Path:
 
     print("5. 启动脚本和使用说明")
     for path in sorted(DEPLOY.iterdir()):
-        if path.suffix in (".bat", ".txt") and path.name != "requirements-win.txt":
+        if path.suffix in (".bat", ".txt"):
             shutil.copy2(path, bundle / path.name)
 
     # 保险：不能把开发机的数据或缓存打进去

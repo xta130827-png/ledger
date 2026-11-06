@@ -11,6 +11,13 @@
 
 `../测试版/` 不要修改，留作参照。
 
+## 版本（不要随意改）
+
+- Python **3.14.10**：`.python-version`、`scripts/build_windows.py` 的 `PYTHON_VERSION` 两处必须一致，打包脚本会检查
+- 依赖：`requirements.txt` 锁定了全部依赖（含间接依赖）的精确版本，开发环境和部署包共用。装依赖用 `uv pip sync`（会删掉清单外的包），不要用 `pip install -U`
+- 这台 Mac 上 `python` 命令指向 Anaconda 3.9，**跑不了这个项目**。一律用 `.venv/bin/python`；VS Code 已在 `.vscode/settings.json` 指定解释器
+- SQLite：部署包 3.50.4，Mac 开发环境 3.53.1。只用了两边都有的功能（WAL、backup API），不要用 3.50 之后才有的 SQL 特性
+
 ## 技术栈
 
 - Python 3.14，Django 5.2，SQLite（WAL 模式）
@@ -22,7 +29,7 @@
 ## 开发命令
 
 ```bash
-uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requirements.txt  # 第一次
+uv venv .venv && uv pip sync --python .venv/bin/python requirements.txt  # 第一次（Python 版本读 .python-version）
 .venv/bin/python manage.py setup        # 执行迁移；还没有管理员时提示创建一个
 .venv/bin/python manage.py runserver    # 开发服务器
 .venv/bin/python manage.py serve        # 部署方式启动：先备份，再用 waitress 监听 0.0.0.0:8000
@@ -101,7 +108,7 @@ URL：`/entry/{purchase,sale,writeoff}/` 录入，`/reports/{inventory,purchases
   app/      ← 本仓库的源码 + collectstatic 生成的 staticfiles/
   data/     ← 第一次运行时生成（LEDGER_DATA_DIR 指向这里）
 ```
-- 部署包由 `scripts/build_windows.py` 生成，依赖版本锁定在 `deploy/requirements-win.txt`（升级依赖时要和 `requirements.txt` 一起改）
+- 部署包由 `scripts/build_windows.py` 生成
 - `启动.bat` 依次执行 `manage.py setup` 和 `manage.py serve`。`serve` 会先备份一次，最多保留 30 份
 - **`deploy/` 里的 `.bat` 和 `.txt` 必须保持 GBK 编码 + CRLF 换行**，否则 Windows 的 cmd 显示中文会乱码。`.gitattributes` 已经设置了不让 git 转换。修改时要用 `iconv -f GBK -t UTF-8` 读，改完再用 `iconv -f UTF-8 -t GBK` 转回去，并保持 CRLF
 
