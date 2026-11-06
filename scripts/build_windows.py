@@ -60,7 +60,8 @@ BUNDLE_NAME = "账务系统"
 
 # git archive 导出后，从 app/ 里删掉这些（只在开发时用）
 DEV_ONLY = [
-    "deploy", "scripts", "CLAUDE.md", ".gitignore", ".gitattributes", "core/testing.py",
+    "deploy", "scripts", "CLAUDE.md", ".gitignore", ".gitattributes", ".python-version", ".vscode",
+    "core/testing.py",
     "core/tests", "records/tests", "reports/tests", "masterdata/tests",
 ]
 
